@@ -1,7 +1,8 @@
 // ─── AI helpers (Groq) with a local fallback ────────────────────────────────
 // Coach matching for the "describe your goals" finder. Calls the server-side
-// /api/groqChat proxy when available, and falls back to a deterministic
-// keyword ranking so the feature always returns useful matches.
+// /api/groqChat proxy (which runs the llama-3.3-70b-versatile model) when
+// available, and falls back to a deterministic keyword ranking so the feature
+// always returns useful matches.
 
 import type { CoachProfile } from '../types';
 
@@ -21,7 +22,6 @@ function localReason(c: CoachProfile): string {
   return `${cap(c.specialty)} specialist${skills ? ` — ${skills}` : ''} · ${c.rating?.toFixed(1)}★`;
 }
 
-/** Deterministic keyword/skill ranking — no network. */
 function localMatch(query: string, coaches: CoachProfile[], limit: number): CoachMatch[] {
   const q = query.toLowerCase();
   const scored = coaches.map(c => {
@@ -36,7 +36,7 @@ function localMatch(query: string, coaches: CoachProfile[], limit: number): Coac
       if (words.some(w => q.includes(w))) score += 2;
     }
     if (c.city && q.includes(c.city.toLowerCase())) score += 2;
-    score += (c.rating || 0) * 0.2; // gentle tiebreaker
+    score += (c.rating || 0) * 0.2;
     return { c, score };
   });
   const anyMatch = scored.some(s => s.score >= 4);
@@ -84,11 +84,13 @@ Use only ids that appear in the list. No prose outside the JSON.`;
     if (!res.ok) throw new Error(`groqChat ${res.status}`);
     const data = await res.json();
 
+    // model may return {"matches": [...]} or just [...]
     const raw = (data.message || '').trim().replace(/^```json\s*/i, '').replace(/```$/, '').trim();
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
+    const arr = Array.isArray(parsed) ? parsed : (parsed.matches || parsed.coaches || Object.values(parsed)[0]);
+    if (Array.isArray(arr)) {
       const validIds = new Set(coaches.map(c => c.id));
-      const out = parsed
+      const out = arr
         .filter((x: any) => x && x.id != null && validIds.has(String(x.id)))
         .map((x: any) => ({ id: String(x.id), reason: String(x.reason || '') }))
         .slice(0, limit);
