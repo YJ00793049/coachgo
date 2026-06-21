@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useAuthState } from 'react-firebase-hooks/auth';
@@ -8,6 +8,7 @@ import {
 import { Link2, X, Check, Loader2, Phone, Mail, MessageSquare } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { sendConnectionRequest } from '../utils/connections';
+import { sanitizeString } from '../utils/sanitize';
 
 interface ConnectCoach {
   id: string;          // numeric MOCK id
@@ -30,6 +31,7 @@ export default function ConnectModal({
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
   const coachName = coach.name || 'this coach';
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -71,10 +73,36 @@ export default function ConnectModal({
     return () => { cancelled = true; };
   }, [user, authLoading, coach.user_id]);
 
+  // Accessibility: Escape closes, Tab is trapped inside the dialog, and focus
+  // moves into the dialog on open / when the view changes.
+  useEffect(() => {
+    const node = dialogRef.current;
+    if (!node) return;
+    const getFocusable = (): HTMLElement[] => {
+      const nodes = node.querySelectorAll('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])');
+      return (Array.from(nodes) as HTMLElement[]).filter(el => !el.hasAttribute('disabled') && el.offsetParent !== null);
+    };
+
+    getFocusable()[0]?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose, existing, done, user, authLoading]);
+
   const submit = async () => {
     if (submitting) return;
-    const p = phone.trim();
-    const e = email.trim();
+    const p = sanitizeString(phone, 40);
+    const e = sanitizeString(email, 320);
     if (!p && !e) { setError('Add a phone number or email so your coach can reach you.'); return; }
     if (e && !EMAIL_RE.test(e)) { setError('That email doesn’t look right — double-check it.'); return; }
     setError('');
@@ -89,7 +117,7 @@ export default function ConnectModal({
         coach_name: coachName,
         player_phone: p,
         player_email: e,
-        player_note: note,
+        player_note: sanitizeString(note, 500),
       });
       setDone(true);
     } catch (err) {
@@ -112,6 +140,7 @@ export default function ConnectModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
         transition={prefersReduced ? { duration: 0.15 } : { type: 'spring', stiffness: 320, damping: 26 }}
+        ref={dialogRef}
         onClick={ev => ev.stopPropagation()}
         role="dialog" aria-modal="true" aria-label={`Connect with ${coachName}`}
         className="w-full max-w-lg rounded-3xl overflow-hidden max-h-[90vh] flex flex-col"
@@ -255,7 +284,7 @@ export default function ConnectModal({
             className="cg-input resize-none" />
         </motion.label>
 
-        {error && <p className="text-sm mt-3" style={{ color: 'var(--c-declined)' }}>{error}</p>}
+        {error && <p className="text-sm mt-3" role="alert" style={{ color: 'var(--c-declined)' }}>{error}</p>}
 
         <motion.button
           variants={fieldVariants(prefersReduced)}

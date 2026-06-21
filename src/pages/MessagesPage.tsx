@@ -11,6 +11,7 @@ import { Send, ArrowLeft, MessageSquare, Loader2, Search } from 'lucide-react';
 import PageTransition from '../components/PageTransition';
 import { MOCK_COACHES } from './CoachesPage';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
+import { sanitizeString } from '../utils/sanitize';
 import { SPRING } from '../tokens';
 
 // ─── ANIMATED TYPING DOTS ───────────────────────────────────────────
@@ -196,8 +197,9 @@ export default function MessagesPage() {
   const sendMessage = async () => {
     if (!newMessage.trim() || !conversationId || !user || sending) return;
     setSending(true);
-    const text = newMessage.trim();
+    const text = sanitizeString(newMessage, 5000);
     setNewMessage('');
+    if (!text) { setSending(false); return; }
     try {
       await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
         sender_id: user.uid,
@@ -274,6 +276,7 @@ export default function MessagesPage() {
                   <input
                     type="text"
                     placeholder="Search conversations..."
+                    aria-label="Search conversations"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     className="w-full rounded-xl py-2 pl-8 pr-3 text-xs text-ink focus:outline-none"
@@ -378,6 +381,7 @@ export default function MessagesPage() {
                   <div className="p-5 flex items-center gap-4 shrink-0"
                     style={{ borderBottom: '1px solid rgba(27,24,19,0.06)' }}>
                     <button onClick={() => navigate('/messages')} className="md:hidden p-2 rounded-xl"
+                      aria-label="Back to conversations"
                       style={{ color: 'rgba(27,24,19,0.4)' }}>
                       <ArrowLeft size={18} />
                     </button>
@@ -404,7 +408,7 @@ export default function MessagesPage() {
                   </div>
 
                   {/* Messages */}
-                  <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                  <div className="flex-1 overflow-y-auto p-6 space-y-4" role="log" aria-live="polite" aria-label="Message thread">
                     {messages.length === 0 ? (
                       <div className="text-center py-12">
                         <p className="text-sm" style={{ color: 'rgba(27,24,19,0.3)' }}>
@@ -483,6 +487,7 @@ export default function MessagesPage() {
                           onBlur={() => setInputFocused(false)}
                           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
                           placeholder="Type a message..."
+                          aria-label="Type a message"
                           className="w-full rounded-xl px-4 py-3 text-sm text-ink focus:outline-none"
                           animate={inputFocused
                             ? { paddingTop: 14, paddingBottom: 14, background: '#FFFFFF', borderColor: 'rgba(27,24,19,0.55)' }
@@ -495,6 +500,7 @@ export default function MessagesPage() {
                       <motion.button
                         onClick={sendMessage}
                         disabled={!newMessage.trim() || sending}
+                        aria-label="Send message"
                         className="w-12 h-12 rounded-xl flex items-center justify-center disabled:opacity-40"
                         style={{ background: '#1B1813', color: 'white' }}
                         whileHover={{ scale: 1.06, boxShadow: '0 8px 24px rgba(27,24,19,0.5)' }}

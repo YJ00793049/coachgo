@@ -7,8 +7,8 @@ import { Loader2, ShieldAlert, Users, Link2, TrendingUp, CheckCircle2, Clock, Ch
 import PageTransition from '../components/PageTransition';
 import { Link } from 'react-router-dom';
 
-// Unified with firestore.rules isAdmin(): verified admin email OR users/{uid}.role === 'admin'
-const ADMIN_EMAIL = 'yuvrajjindal2020@gmail.com';
+// Unified with firestore.rules isAdmin(): canonical admin UID OR users/{uid}.role === 'admin'
+const ADMIN_UID = 'EgFXaheIIDPYcX3Mx2blDtSqHe02';
 
 export default function AdminPage() {
   const [user] = useAuthState(auth);
@@ -27,7 +27,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!user) return;
     const check = async () => {
-      if (user.email === ADMIN_EMAIL && user.emailVerified) {
+      if (user.uid === ADMIN_UID) {
         setIsAdmin(true);
         return;
       }
@@ -276,11 +276,11 @@ export default function AdminPage() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-[rgba(27,24,19,0.04)] text-[10px] uppercase tracking-widest font-bold" style={{ color: 'rgba(27,24,19,0.3)' }}>
                   <tr>
-                    <th className="px-6 py-4">Player</th>
-                    <th className="px-6 py-4">Coach</th>
-                    <th className="px-6 py-4">Contact</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4">Actions</th>
+                    <th scope="col" className="px-6 py-4">Player</th>
+                    <th scope="col" className="px-6 py-4">Coach</th>
+                    <th scope="col" className="px-6 py-4">Contact</th>
+                    <th scope="col" className="px-6 py-4">Status</th>
+                    <th scope="col" className="px-6 py-4">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[rgba(27,24,19,0.06)]">
@@ -340,11 +340,11 @@ export default function AdminPage() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-[rgba(27,24,19,0.04)] text-[10px] uppercase tracking-widest font-bold" style={{ color: 'rgba(27,24,19,0.3)' }}>
                   <tr>
-                    <th className="px-6 py-4">Name</th>
-                    <th className="px-6 py-4">Specialty</th>
-                    <th className="px-6 py-4">Rating</th>
-                    <th className="px-6 py-4">Active</th>
-                    <th className="px-6 py-4">Profile</th>
+                    <th scope="col" className="px-6 py-4">Name</th>
+                    <th scope="col" className="px-6 py-4">Specialty</th>
+                    <th scope="col" className="px-6 py-4">Rating</th>
+                    <th scope="col" className="px-6 py-4">Active</th>
+                    <th scope="col" className="px-6 py-4">Profile</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[rgba(27,24,19,0.06)]">
@@ -448,7 +448,7 @@ export default function AdminPage() {
                 />
                 <button onClick={() => saveFlags({ ...flags, announcement })} className="btn-primary py-2.5 px-5 text-sm">Save announcement</button>
                 <p className="text-xs mt-4" style={{ color: 'var(--ink-faint)' }}>
-                  Admin identity is unified with security rules: verified <span className="font-mono">{ADMIN_EMAIL}</span> or a user with <span className="font-mono">role: 'admin'</span>.
+                  Admin identity is unified with security rules: the canonical admin UID <span className="font-mono">{ADMIN_UID}</span> or a user with <span className="font-mono">role: 'admin'</span>.
                 </p>
               </div>
             </div>

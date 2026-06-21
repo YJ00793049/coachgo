@@ -22,14 +22,15 @@ export default function CoachCard({ coach }: CoachCardProps) {
   return (
     <>
     <motion.div
-      className="cg-card group cursor-pointer overflow-hidden flex flex-col h-full"
+      className="cg-card group cursor-pointer overflow-hidden flex flex-col h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1B1813]"
       whileHover={prefersReduced ? {} : { y: -6 }}
       whileTap={{ scale: 0.99 }}
       transition={SPRING}
       onClick={() => navigate(`/coaches/${coach.id}`)}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/coaches/${coach.id}`); }}
+      aria-label={`View ${coach.name}, ${coach.specialty} coach`}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/coaches/${coach.id}`); } }}
     >
       {/* Image */}
       <div className="aspect-[4/3] relative overflow-hidden m-2 rounded-[18px]" style={{ background: 'var(--paper-warm)' }}>

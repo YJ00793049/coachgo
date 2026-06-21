@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
+import { sendEmailVerification, multiFactor } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import {
   Loader2, Users, Clock, CheckCircle2, Heart, Star, MessageSquare, Edit, Target,
-  ChevronRight, Phone, Mail, TrendingUp, Trophy, Zap, Link2, UserCircle, Eye, X, Check,
+  ChevronRight, Phone, Mail, TrendingUp, Trophy, Zap, Link2, UserCircle, Eye, X, Check, ShieldCheck,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -19,6 +20,45 @@ import {
 } from 'firebase/firestore';
 import { MOCK_COACHES } from './CoachesPage';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
+
+// ─── EMAIL VERIFICATION BANNER ──────────────────────────────────────
+function EmailVerifyBanner() {
+  const [user] = useAuthState(auth);
+  const [resent, setResent] = useState(false);
+  const [sending, setSending] = useState(false);
+  if (!user || user.emailVerified) return null;
+
+  const resend = async () => {
+    if (sending || resent) return;
+    setSending(true);
+    try { await sendEmailVerification(user); setResent(true); }
+    catch { /* non-blocking */ }
+    finally { setSending(false); }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="rounded-2xl px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-2 justify-between"
+        style={{ background: 'rgba(199,154,87,0.12)', border: '1px solid rgba(199,154,87,0.35)' }}>
+        <div className="flex items-center gap-3">
+          <Mail size={18} style={{ color: '#C79A57' }} />
+          <p className="text-sm" style={{ color: 'var(--ink)' }}>
+            Please verify your email{user.email ? <> — we sent a link to <strong>{user.email}</strong></> : ''}.
+          </p>
+        </div>
+        {resent ? (
+          <span className="text-xs font-medium" style={{ color: '#5E8C5A' }}>Verification email sent ✓</span>
+        ) : (
+          <button onClick={resend} disabled={sending}
+            className="text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-lg transition-opacity hover:opacity-80 disabled:opacity-40"
+            style={{ background: 'rgba(199,154,87,0.2)', color: '#9A742F' }}>
+            {sending ? 'Sending…' : 'Resend email'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // ─── MAIN DASHBOARD ─────────────────────────────────────────────────
 export default function DashboardPage() {
@@ -242,6 +282,7 @@ export default function DashboardPage() {
     return (
       <PageTransition>
         <div className="min-h-screen pt-20" style={{ background: '#F6F4EF' }}>
+          <EmailVerifyBanner />
           <div className="relative overflow-hidden" style={{ background: 'rgba(27,24,19,0.05)', borderBottom: '1px solid rgba(27,24,19,0.06)' }}>
             <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(circle at 50% 50%, rgba(27,24,19,0.08) 0%, transparent 70%)' }} />
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">
@@ -384,7 +425,12 @@ export default function DashboardPage() {
                     )}
                   </div>
                   <h3 className="font-display text-2xl text-ink mb-1">{user?.displayName || 'Coach'}</h3>
-                  <p className="text-ink-soft text-sm mb-6">{user?.email}</p>
+                  <p className="text-ink-soft text-sm mb-3">{user?.email}</p>
+                  {user && multiFactor(user).enrolledFactors.length > 0 && (
+                    <p className="inline-flex items-center gap-1.5 text-xs font-medium mb-6" style={{ color: '#5E8C5A' }}>
+                      <ShieldCheck size={14} /> 2FA enabled ✓
+                    </p>
+                  )}
                   <div className="space-y-3">
                     <Link to="/coach-edit-profile" className="flex items-center gap-2 bg-[rgba(27,24,19,0.05)] hover:bg-[rgba(27,24,19,0.06)] transition-all rounded-xl px-4 py-3 text-sm font-bold text-ink border border-[rgba(27,24,19,0.10)]">
                       <Edit size={16} /> Edit Profile
@@ -472,6 +518,7 @@ export default function DashboardPage() {
   return (
     <PageTransition>
       <div className="min-h-screen pt-20" style={{ background: '#F6F4EF' }}>
+        <EmailVerifyBanner />
         <div className="relative overflow-hidden" style={{ background: 'rgba(27,24,19,0.05)', borderBottom: '1px solid rgba(27,24,19,0.06)' }}>
           <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(circle at 50% 50%, rgba(27,24,19,0.05) 0%, transparent 70%)' }} />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">

@@ -1,12 +1,9 @@
-// ─── AI helpers (Gemini) with a local fallback ──────────────────────────────
-// Coach matching for the "describe your goals" finder. Uses Gemini when
-// available (same key the support chat uses), and falls back to a deterministic
+// ─── AI helpers (Groq) with a local fallback ────────────────────────────────
+// Coach matching for the "describe your goals" finder. Calls the server-side
+// /api/groqChat proxy when available, and falls back to a deterministic
 // keyword ranking so the feature always returns useful matches.
 
-import { GoogleGenAI } from '@google/genai';
 import type { CoachProfile } from '../types';
-
-const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY });
 
 export interface CoachMatch { id: string; reason: string; }
 
@@ -56,7 +53,7 @@ export async function matchCoaches(
 ): Promise<CoachMatch[]> {
   if (!coaches.length) return [];
 
-  // Try Gemini first; fall back to local ranking on any failure.
+  // Try the Groq proxy first; fall back to local ranking on any failure.
   try {
     const catalog = coaches.map(c => ({
       id: c.id, name: c.name, specialty: c.specialty,
@@ -79,13 +76,15 @@ Return ONLY a JSON array like:
 [{"id":"<coach id from the list>","reason":"<one short sentence, max 18 words, why they fit>"}]
 Use only ids that appear in the list. No prose outside the JSON.`;
 
-    const res = await ai.models.generateContent({
-      model: 'gemini-2.0-flash',
-      contents: prompt,
-      config: { responseMimeType: 'application/json' },
+    const res = await fetch('/api/groqChat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: prompt, json: true }),
     });
+    if (!res.ok) throw new Error(`groqChat ${res.status}`);
+    const data = await res.json();
 
-    const raw = (res.text || '').trim().replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+    const raw = (data.message || '').trim().replace(/^```json\s*/i, '').replace(/```$/, '').trim();
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       const validIds = new Set(coaches.map(c => c.id));
@@ -97,7 +96,7 @@ Use only ids that appear in the list. No prose outside the JSON.`;
     }
     return localMatch(query, coaches, limit);
   } catch (e) {
-    console.warn('[matchCoaches] Gemini unavailable, using local ranking:', e);
+    console.warn('[matchCoaches] Groq unavailable, using local ranking:', e);
     return localMatch(query, coaches, limit);
   }
 }

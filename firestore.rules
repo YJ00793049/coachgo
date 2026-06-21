@@ -13,10 +13,15 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Canonical admin identity — unified on a single Firebase Auth UID.
+    function ADMIN_UID() {
+      return "EgFXaheIIDPYcX3Mx2blDtSqHe02";
+    }
+
     function isAdmin() {
       return isAuthenticated() &&
         (
-          (request.auth.token.email == "yuvrajjindal2020@gmail.com" && request.auth.token.get('email_verified', false) == true) ||
+          request.auth.uid == ADMIN_UID() ||
           (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin')
         );
@@ -251,6 +256,37 @@ service cloud.firestore {
         (resource.data.coach_id == request.auth.uid || isAdmin());
       // Immutable
       allow update, delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Admin (private admin-only data)
+    // ===============================================================
+    match /admin/{docId} {
+      // Only the canonical admin UID may read admin documents.
+      allow read: if isAuthenticated() && request.auth.uid == ADMIN_UID();
+      // Only admins may write.
+      allow write: if isAdmin();
+    }
+
+    // ===============================================================
+    // Error logs (client error monitoring — append-only)
+    // ===============================================================
+    match /error_logs/{logId} {
+      // Anyone (including logged-out visitors) can append a well-formed log.
+      allow create: if request.resource.data.keys().hasAll(['message', 'timestamp']) &&
+        request.resource.data.message is string;
+      // Only admins can read or manage logs.
+      allow read: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // ===============================================================
+    // Cleanup logs (data-retention audit trail — written by Admin SDK)
+    // ===============================================================
+    match /cleanup_logs/{logId} {
+      // Admin SDK (Cloud Functions) bypasses rules; clients only read, admins only.
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // ===============================================================

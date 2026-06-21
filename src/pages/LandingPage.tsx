@@ -729,6 +729,13 @@ export default function LandingPage() {
         {/* ── BOTTOM CTA ── */}
         <BottomCTA />
 
+        {/* ── AI disclosure ── */}
+        <div className="pb-10 px-4">
+          <p className="text-center text-xs max-w-xl mx-auto" style={{ color: 'var(--ink-faint)' }}>
+            CoachGo uses AI to power its support chat assistant.
+          </p>
+        </div>
+
       </div>
     </PageTransition>
   );

@@ -1,12 +1,66 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { auth, db } from '../firebase';
-import { signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { motion, useReducedMotion, AnimatePresence } from 'framer-motion';
 import PageTransition from '../components/PageTransition';
 import { SPRING } from '../tokens';
 import { MeshCard, BaseballField, FloatingSpheres, Eyebrow } from '../components/visuals';
+
+// Enforced password rules: min 10 chars, 1 uppercase, 1 number, 1 special char.
+interface PasswordChecks { length: boolean; upper: boolean; number: boolean; special: boolean; }
+
+function getPasswordChecks(pw: string): PasswordChecks {
+  return {
+    length: pw.length >= 10,
+    upper: /[A-Z]/.test(pw),
+    number: /[0-9]/.test(pw),
+    special: /[!@#$%^&*]/.test(pw),
+  };
+}
+
+function isPasswordStrong(pw: string): boolean {
+  const c = getPasswordChecks(pw);
+  return c.length && c.upper && c.number && c.special;
+}
+
+// weak / medium / strong derived from how many rules are satisfied.
+function getPasswordStrength(pw: string): { level: number; label: string; color: string } {
+  const c = getPasswordChecks(pw);
+  const met = [c.length, c.upper, c.number, c.special].filter(Boolean).length;
+  const level = met >= 4 ? 2 : met >= 2 ? 1 : 0;
+  const meta = [
+    { label: 'Weak', color: '#BC5A48' },
+    { label: 'Medium', color: '#C79A57' },
+    { label: 'Strong', color: '#5E8C5A' },
+  ][level];
+  return { level, ...meta };
+}
+
+// SHA-1 hex (uppercase) of a string, via Web Crypto.
+async function sha1Hex(str: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+// HaveIBeenPwned range API with k-anonymity — only the first 5 hash chars leave the device.
+async function isPasswordPwned(password: string): Promise<boolean> {
+  try {
+    const hash = await sha1Hex(password);
+    const prefix = hash.slice(0, 5);
+    const suffix = hash.slice(5);
+    const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+    if (!res.ok) return false;
+    const text = await res.text();
+    return text.split('\n').some(line => {
+      const [hashSuffix, count] = line.split(':');
+      return hashSuffix.trim() === suffix && Number(count) > 0;
+    });
+  } catch {
+    return false; // never block on a network failure
+  }
+}
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -18,12 +72,24 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [errorShakeKey, setErrorShakeKey] = useState(0);
   const [resetSent, setResetSent] = useState(false);
+  const [pwned, setPwned] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const prefersReduced = useReducedMotion();
 
   // Re-trigger error shake whenever a new error appears
   React.useEffect(() => { if (error) setErrorShakeKey(k => k + 1); }, [error]);
+
+  // Debounced leaked-password check (HaveIBeenPwned) — signup only.
+  React.useEffect(() => {
+    if (isLogin || password.length < 4) { setPwned(false); return; }
+    let cancelled = false;
+    const handle = setTimeout(async () => {
+      const breached = await isPasswordPwned(password);
+      if (!cancelled) setPwned(breached);
+    }, 500);
+    return () => { cancelled = true; clearTimeout(handle); };
+  }, [password, isLogin]);
 
   // Stagger container for form fields
   const fieldContainer = {
@@ -88,8 +154,8 @@ export default function AuthPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    if (!isLogin && password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (!isLogin && !isPasswordStrong(password)) {
+      setError('Password must be at least 10 characters and include an uppercase letter, a number, and a special character (!@#$%^&*).');
       setLoading(false);
       return;
     }
@@ -109,6 +175,8 @@ export default function AuthPage() {
         await setDoc(doc(db, 'users', result.user.uid), {
           name, email, role, created_at: serverTimestamp(), last_login: serverTimestamp()
         });
+        // Send verification email automatically on signup (best-effort).
+        try { await sendEmailVerification(result.user); } catch { /* non-blocking */ }
         navigate(role === 'coach' ? '/coach-onboarding' : '/dashboard');
       }
     } catch (error: any) {
@@ -221,6 +289,7 @@ export default function AuthPage() {
                           exit={{ opacity: 0, y: -8 }}
                           transition={prefersReduced ? { duration: 0.2 } : { duration: 0.55, ease: [0.36, 0.07, 0.19, 0.97] }}
                           className="mb-6 p-4 rounded-xl text-sm"
+                          role="alert"
                           style={{ background: 'rgba(188,90,72,0.1)', border: '1px solid rgba(188,90,72,0.35)', color: '#BC5A48', boxShadow: '0 0 24px rgba(188,90,72,0.18)' }}
                         >
                           {error}
@@ -273,9 +342,10 @@ export default function AuthPage() {
                     >
                       {!isLogin && (
                         <motion.div variants={fieldItem}>
-                          <label className="block text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(27,24,19,0.4)' }}>Full Name</label>
+                          <label htmlFor="auth-name" className="block text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(27,24,19,0.4)' }}>Full Name</label>
                           <input
-                            type="text" required value={name}
+                            id="auth-name"
+                            type="text" required aria-required="true" value={name}
                             onChange={(e) => setName(e.target.value)}
                             className="cg-input"
                             style={{ colorScheme: 'light' }}
@@ -284,9 +354,10 @@ export default function AuthPage() {
                         </motion.div>
                       )}
                       <motion.div variants={fieldItem}>
-                        <label className="block text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(27,24,19,0.4)' }}>Email Address</label>
+                        <label htmlFor="auth-email" className="block text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(27,24,19,0.4)' }}>Email Address</label>
                         <input
-                          type="email" required value={email}
+                          id="auth-email"
+                          type="email" required aria-required="true" value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           className="cg-input"
                           style={{ colorScheme: 'light' }}
@@ -294,20 +365,67 @@ export default function AuthPage() {
                         />
                       </motion.div>
                       <motion.div variants={fieldItem}>
-                        <label className="block text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(27,24,19,0.4)' }}>Password</label>
+                        <label htmlFor="auth-password" className="block text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'rgba(27,24,19,0.4)' }}>Password</label>
                         <input
-                          type="password" required value={password}
+                          id="auth-password"
+                          type="password" required aria-required="true" value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           className="cg-input"
                           style={{ colorScheme: 'light' }}
                           placeholder="••••••••"
+                          aria-describedby={!isLogin ? 'password-help' : undefined}
+                          aria-invalid={!isLogin && password.length > 0 && !isPasswordStrong(password)}
                         />
+                        {!isLogin && (
+                          <p id="password-help" className="text-[11px] mt-2" style={{ color: 'rgba(27,24,19,0.4)' }}>
+                            Use a strong password with uppercase, numbers, and symbols.
+                          </p>
+                        )}
+                        {!isLogin && password.length > 0 && (() => {
+                          const s = getPasswordStrength(password);
+                          const c = getPasswordChecks(password);
+                          const reqs: { ok: boolean; label: string }[] = [
+                            { ok: c.length, label: 'At least 10 characters' },
+                            { ok: c.upper, label: '1 uppercase letter' },
+                            { ok: c.number, label: '1 number' },
+                            { ok: c.special, label: '1 special character (!@#$%^&*)' },
+                          ];
+                          return (
+                            <div className="mt-2.5">
+                              <div className="flex gap-1.5" aria-hidden="true">
+                                {[0, 1, 2].map(i => (
+                                  <div key={i} className="h-1 flex-1 rounded-full transition-colors"
+                                    style={{ background: i <= s.level ? s.color : 'rgba(27,24,19,0.12)' }} />
+                                ))}
+                              </div>
+                              <p className="text-[11px] mt-1.5 font-medium" style={{ color: s.color }} role="status" aria-live="polite">
+                                {s.label} password
+                              </p>
+                              <ul className="mt-2 space-y-1">
+                                {reqs.map(r => (
+                                  <li key={r.label} className="text-[11px] flex items-center gap-1.5"
+                                    style={{ color: r.ok ? '#5E8C5A' : 'rgba(27,24,19,0.4)' }}>
+                                    <span aria-hidden="true">{r.ok ? '✓' : '○'}</span> {r.label}
+                                  </li>
+                                ))}
+                              </ul>
+                              {pwned && (
+                                <p className="text-[11px] mt-2 font-medium" style={{ color: '#BC5A48' }} role="alert">
+                                  This password has been exposed in data breaches. Please choose a different one.
+                                </p>
+                              )}
+                              <p className="text-[10px] mt-2" style={{ color: 'rgba(27,24,19,0.35)' }}>
+                                We check against a database of known breached passwords to keep your account safe.
+                              </p>
+                            </div>
+                          );
+                        })()}
                       </motion.div>
 
                       <motion.div variants={fieldItem}>
                         <button
                           type="submit"
-                          disabled={loading}
+                          disabled={loading || (!isLogin && !isPasswordStrong(password))}
                           className="btn-primary w-full py-4 text-base mt-2 justify-center disabled:opacity-50"
                         >
                           {loading ? (

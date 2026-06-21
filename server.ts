@@ -9,6 +9,16 @@ const __dirname = path.dirname(__filename);
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 if (!RESEND_API_KEY) console.warn('WARNING: RESEND_API_KEY not set — emails will fail');
 
+// Server-side Gemini key for the /api/geminiChat dev endpoint (matches the
+// geminiChat Cloud Function). Falls back to the legacy VITE_ name in dev.
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '';
+if (!GEMINI_API_KEY) console.warn('WARNING: GEMINI_API_KEY not set — legacy Gemini endpoint will fail');
+
+// Server-side Groq key for the /api/groqChat dev endpoint (matches the groqChat
+// Cloud Function). Falls back to the legacy VITE_ name (now holding the Groq key).
+const GROQ_API_KEY = process.env.GROQ_API_KEY || process.env.VITE_GEMINI_API_KEY || '';
+if (!GROQ_API_KEY) console.warn('WARNING: GROQ_API_KEY not set — AI chat will fail');
+
 async function startServer() {
   const app = express();
   const PORT = 3000;
@@ -96,6 +106,74 @@ async function startServer() {
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ success: false, error: 'Email send failed' });
+    }
+  });
+
+  // ── Gemini chat proxy (server-side; mirrors the geminiChat Cloud Function) ──
+  app.post("/api/geminiChat", async (req, res) => {
+    const message = String(req.body?.message ?? '').replace(/<[^>]*>/g, '').trim().slice(0, 5000);
+    if (!message) return res.status(400).json({ error: 'Missing "message"' });
+    if (!GEMINI_API_KEY) return res.status(500).json({ error: 'AI is not configured' });
+
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-20) : [];
+    const contents = history
+      .filter((t: any) => t && typeof t.text === 'string' && t.text.trim())
+      .map((t: any) => ({ role: t.role === 'model' ? 'model' : 'user', parts: [{ text: String(t.text).slice(0, 5000) }] }));
+    contents.push({ role: 'user', parts: [{ text: message }] });
+
+    const payload: Record<string, any> = { contents };
+    if (typeof req.body?.system === 'string' && req.body.system) payload.systemInstruction = { parts: [{ text: req.body.system.slice(0, 8000) }] };
+    if (req.body?.json === true) payload.generationConfig = { responseMimeType: 'application/json' };
+
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) { console.error('geminiChat upstream', r.status, await r.text().catch(() => '')); return res.status(502).json({ error: 'AI request failed' }); }
+      const data: any = await r.json();
+      const text = (data?.candidates?.[0]?.content?.parts || []).map((p: any) => p?.text || '').join('').trim();
+      res.json({ text });
+    } catch (err) {
+      console.error('geminiChat error:', err);
+      res.status(500).json({ error: 'AI request failed' });
+    }
+  });
+
+  // ── Groq chat proxy (server-side; mirrors the groqChat Cloud Function) ──
+  app.post("/api/groqChat", async (req, res) => {
+    const message = String(req.body?.message ?? '').replace(/<[^>]*>/g, '').trim().slice(0, 5000);
+    if (!message) return res.status(400).json({ error: 'Missing "message"' });
+    if (!GROQ_API_KEY) return res.status(500).json({ error: 'AI is not configured' });
+
+    const system = (typeof req.body?.system === 'string' && req.body.system)
+      ? req.body.system.slice(0, 8000)
+      : 'You are a helpful baseball coaching assistant';
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-20) : [];
+    const messages: { role: string; content: string }[] = [{ role: 'system', content: system }];
+    for (const t of history) {
+      if (!t || typeof t.text !== 'string' || !t.text.trim()) continue;
+      messages.push({ role: t.role === 'model' || t.role === 'assistant' ? 'assistant' : 'user', content: String(t.text).slice(0, 5000) });
+    }
+    messages.push({ role: 'user', content: message });
+
+    const payload: Record<string, any> = { model: 'llama-3.3-70b-versatile', messages, temperature: 0.7, max_tokens: 1000 };
+    if (req.body?.json === true) payload.response_format = { type: 'json_object' };
+
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${GROQ_API_KEY}` },
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) { console.error('groqChat upstream', r.status, await r.text().catch(() => '')); return res.status(502).json({ error: 'AI request failed' }); }
+      const data: any = await r.json();
+      const messageOut = (data?.choices?.[0]?.message?.content || '').trim();
+      res.json({ message: messageOut });
+    } catch (err) {
+      console.error('groqChat error:', err);
+      res.status(500).json({ error: 'AI request failed' });
     }
   });
 

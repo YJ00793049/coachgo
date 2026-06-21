@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_GEMINI_API_KEY: string;
+  // AI runs server-side via the groqChat Cloud Function — no client key.
+  readonly VITE_SENTRY_DSN?: string;
 }
 
 interface ImportMeta {

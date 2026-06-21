@@ -1,11 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GoogleGenAI } from "@google/genai";
 import { Send, Bot, User, Loader2, MessageSquare, X, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MOCK_COACHES } from '../pages/CoachesPage';
-
-const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY });
 
 const COACH_ROSTER = MOCK_COACHES.map(c =>
   `#${c.id} ${c.name} — ${c.specialty}${c.secondary_specialty ? '/' + c.secondary_specialty : ''}, $${c.price_per_session}/session, ${c.city}`
@@ -70,17 +67,18 @@ export default function SupportAIChat() {
     setIsLoading(true);
 
     try {
-      const chat = ai.chats.create({
-        model: "gemini-2.0-flash",
-        config: { systemInstruction: SYSTEM_INSTRUCTION },
-        history: messages.map(m => ({
-          role: m.role,
-          parts: [{ text: m.text }]
-        }))
+      const response = await fetch('/api/groqChat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: userMessage,
+          history: messages.map(m => ({ role: m.role, text: m.text })),
+          system: SYSTEM_INSTRUCTION,
+        }),
       });
-
-      const response = await chat.sendMessage({ message: userMessage });
-      const raw = response.text || "I'm sorry, I couldn't process that. Please try again.";
+      if (!response.ok) throw new Error(`groqChat ${response.status}`);
+      const data = await response.json();
+      const raw = data.message || "I'm sorry, I couldn't process that. Please try again.";
       const m = raw.match(ACTION_RE);
       const text = (m ? raw.replace(m[0], '') : raw).trim();
       const action = m ? { label: m[1].trim(), path: m[2].trim() } : undefined;
@@ -129,6 +127,7 @@ export default function SupportAIChat() {
               </div>
               <button
                 onClick={() => setIsOpen(false)}
+                aria-label="Close support chat"
                 className="p-2 rounded-xl transition-all hover:bg-[rgba(27,24,19,0.05)]"
                 style={{ color: 'rgba(27,24,19,0.7)' }}
               >
@@ -213,6 +212,7 @@ export default function SupportAIChat() {
                 <button
                   type="submit"
                   disabled={!input.trim() || isLoading}
+                  aria-label="Send message"
                   className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-lg font-bold transition-all disabled:opacity-40"
                   style={{ background: '#1B1813', color: 'white' }}
                 >
@@ -233,6 +233,8 @@ export default function SupportAIChat() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={isOpen ? 'Close support chat' : 'Open support chat'}
+        aria-expanded={isOpen}
         className="w-14 h-14 rounded-full flex items-center justify-center transition-all duration-300"
         style={{
           background: 'var(--black)',

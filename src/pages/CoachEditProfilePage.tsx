@@ -9,6 +9,8 @@ import PageTransition from '../components/PageTransition';
 import { ALL_OFFERINGS, OFFERING_LABEL } from '../utils/offerings';
 import type { SessionOffering } from '../types';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
+import { sanitizeString } from '../utils/sanitize';
+import TwoFactorSetup from '../components/TwoFactorSetup';
 
 const SPECIALTIES = ['hitting', 'pitching', 'fielding', 'strength'];
 
@@ -231,13 +233,13 @@ export default function CoachEditProfilePage() {
         user_id: user.uid,
         specialty: profile.specialty,
         secondary_specialty: profile.secondarySpecialty || null,
-        bio: profile.bio,
+        bio: sanitizeString(profile.bio, 5000),
         years_experience: Number(profile.yearsExperience),
         session_offerings: profile.offerings,
         price_per_session: Number(profile.startingPrice) || 0,
-        city: profile.city,
+        city: sanitizeString(profile.city, 200),
         state: profile.state,
-        street_address: profile.streetAddress,
+        street_address: sanitizeString(profile.streetAddress, 300),
         skills: profile.skills,
         certifications: profile.certifications,
         ...(photoUrl && { photo_url: photoUrl }),
@@ -838,6 +840,9 @@ export default function CoachEditProfilePage() {
               </div>
             )}
           </div>
+
+          {/* Two-Factor Authentication (optional, coaches only) */}
+          <TwoFactorSetup />
 
           {/* Save */}
           <div className="flex justify-between items-center pb-12">

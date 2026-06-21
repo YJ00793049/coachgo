@@ -18,6 +18,26 @@ export default class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: { componentStack: string }) {
     console.error('Uncaught error:', error, info);
     import('../utils/monitoring').then(m => m.captureError(error, { componentStack: info.componentStack })).catch(() => {});
+    this.logToFirestore(error);
+  }
+
+  // Best-effort persistence of production errors to Firestore for visibility.
+  async logToFirestore(error: Error) {
+    try {
+      const [{ db, auth }, { addDoc, collection, serverTimestamp }] = await Promise.all([
+        import('../firebase'),
+        import('firebase/firestore'),
+      ]);
+      await addDoc(collection(db, 'error_logs'), {
+        message: error?.message || 'Unknown error',
+        stack: error?.stack || '',
+        url: typeof window !== 'undefined' ? window.location.href : '',
+        timestamp: serverTimestamp(),
+        userId: auth.currentUser?.uid || null,
+      });
+    } catch {
+      /* never let logging break the error UI */
+    }
   }
 
   render() {

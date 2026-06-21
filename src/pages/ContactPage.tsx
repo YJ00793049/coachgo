@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import PageTransition from '../components/PageTransition';
 import { Mail, MessageSquare, Send, CheckCircle2, Loader2 } from 'lucide-react';
+import { sanitizeString } from '../utils/sanitize';
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -24,10 +25,10 @@ export default function ContactPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          subject: formData.subject,
-          message: formData.message,
+          name: sanitizeString(formData.name, 200),
+          email: sanitizeString(formData.email, 320),
+          subject: sanitizeString(formData.subject, 200),
+          message: sanitizeString(formData.message, 5000),
         }),
       });
 
@@ -90,11 +91,12 @@ export default function ContactPage() {
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-widest mb-3"
+                      <label htmlFor="contact-name" className="block text-xs font-bold uppercase tracking-widest mb-3"
                         style={{ color: 'rgba(27,24,19,0.4)' }}>Name</label>
                       <input
+                        id="contact-name"
                         type="text"
-                        required
+                        required aria-required="true"
                         className="w-full rounded-xl p-4 text-ink focus:outline-none"
                         style={{ background: '#FFFFFF', border: '1px solid var(--line-strong)' }}
                         placeholder="Your name"
@@ -103,11 +105,12 @@ export default function ContactPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-widest mb-3"
+                      <label htmlFor="contact-email" className="block text-xs font-bold uppercase tracking-widest mb-3"
                         style={{ color: 'rgba(27,24,19,0.4)' }}>Email</label>
                       <input
+                        id="contact-email"
                         type="email"
-                        required
+                        required aria-required="true"
                         className="w-full rounded-xl p-4 text-ink focus:outline-none"
                         style={{ background: '#FFFFFF', border: '1px solid var(--line-strong)' }}
                         placeholder="your@email.com"
@@ -118,9 +121,10 @@ export default function ContactPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-widest mb-3"
+                    <label htmlFor="contact-subject" className="block text-xs font-bold uppercase tracking-widest mb-3"
                       style={{ color: 'rgba(27,24,19,0.4)' }}>Subject</label>
                     <select
+                      id="contact-subject"
                       className="w-full rounded-xl p-4 text-ink focus:outline-none"
                       style={{ background: '#FFFFFF', border: '1px solid var(--line-strong)', colorScheme: 'light' }}
                       value={formData.subject}
@@ -135,10 +139,11 @@ export default function ContactPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-widest mb-3"
+                    <label htmlFor="contact-message" className="block text-xs font-bold uppercase tracking-widest mb-3"
                       style={{ color: 'rgba(27,24,19,0.4)' }}>Message</label>
                     <textarea
-                      required
+                      id="contact-message"
+                      required aria-required="true"
                       rows={6}
                       className="w-full rounded-xl p-4 text-ink focus:outline-none resize-none text-sm"
                       style={{ background: '#FFFFFF', border: '1px solid var(--line-strong)' }}
@@ -149,7 +154,7 @@ export default function ContactPage() {
                   </div>
 
                   {error && (
-                    <p className="text-sm font-medium" style={{ color: '#BC5A48' }}>{error}</p>
+                    <p className="text-sm font-medium" role="alert" style={{ color: '#BC5A48' }}>{error}</p>
                   )}
 
                   <button

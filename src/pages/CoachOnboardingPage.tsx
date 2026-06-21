@@ -7,6 +7,7 @@ import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import PageTransition from '../components/PageTransition';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
+import { sanitizeString } from '../utils/sanitize';
 import { ALL_OFFERINGS, OFFERING_LABEL } from '../utils/offerings';
 import type { SessionOffering } from '../types';
 import { SPRING, SPRING_BOUNCY } from '../tokens';
@@ -270,17 +271,17 @@ export default function CoachOnboardingPage() {
       // merge:true preserves rating/reviews if coach re-runs onboarding
       await setDoc(doc(db, 'coach_profiles', uid), {
         user_id: uid,
-        name: auth.currentUser.displayName || '',
+        name: sanitizeString(auth.currentUser.displayName || '', 200),
         specialty: profile.specialty,
         secondary_specialty: profile.secondarySpecialty || null,
-        bio: profile.bio,
+        bio: sanitizeString(profile.bio, 5000),
         years_experience: Number(profile.yearsExperience),
         session_offerings: profile.offerings,
         price_per_session: Number(profile.startingPrice) || 0,
         video_url: videoUploadedUrl,
-        city: profile.city,
+        city: sanitizeString(profile.city, 200),
         state: profile.state,
-        street_address: profile.streetAddress,
+        street_address: sanitizeString(profile.streetAddress, 300),
         skills: profile.skills,
         certifications: profile.certifications,
         affiliations: profile.affiliations,
