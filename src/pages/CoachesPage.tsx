@@ -72,7 +72,7 @@ export const MOCK_COACHES: CoachProfile[] = [
   },
   {
     id: '6', user_id: 'UDqp6R2PGkUUBwvyEfIbwMGudpk1', name: 'Chris Hyndman', specialty: 'pitching',
-    bio: 'Expert in velocity development and weighted ball programs. Specializes in helping pitchers add velocity while maintaining arm health and mechanics.',
+    bio: "• Rapsodo Certified Pitching Coach — completed 160+ minutes of data-driven pitching certification, specializing in modern analytics and player development metrics\n• College baseball pitcher at Southern Nazarene University — right-handed pitcher who also played at San Diego Mesa College (Pacific Coast Conference title) and Mission College in California\n• Westview High School (San Diego, 2006) — All-North Country and All-CIF second team as a senior, threw seven consecutive complete games\n• Data-driven approach to pitcher development — uses Rapsodo technology and advanced analytics to track ball flight data and measurable pitcher metrics instead of traditional-only methods\n• Based in Escondido, California — serving the greater San Diego metropolitan area as an elite pitching coach\n• Instagram: @painttheblack_pitching — showcasing pitching development methodology and coaching approach",
     price_per_session: 110, rating: 4.9, skills: ['Mechanics', 'Balance', 'Power', 'Command'],
     reviews: 31, certifications: [], years_experience: 9, is_active: true,
     avatar_url: 'https://picsum.photos/seed/hyndman/400/300',
@@ -81,7 +81,7 @@ export const MOCK_COACHES: CoachProfile[] = [
   {
     id: '8', user_id: 'RwrKoCiodmdNn6afwjv9Xl69sBn1', name: 'Nick Rocha', specialty: 'fielding',
     secondary_specialty: 'hitting',
-    bio: 'Elite infielder coach focusing on footwork, glove-work, and transition speed.',
+    bio: "• CIF San Diego Open Division Champion (2021) — won the championship 8-3 over Grossmont, going deep in the playoffs beating San Marcos and Sage Creek along the way\n• 20 RBI in his senior varsity season — batting .219 with 19 RBI and 1 home run across 28 games for Eastlake High School\n• 93.2 mph exit velocity — recorded at the SoCal Uncommitted Senior Games (Sept 2020), showcasing elite raw power for his class\n• 81 mph infield velocity — demonstrating a strong arm at shortstop and second base\n• GBG Expos 18U Division 1 — competed at the High School Premier Series Presidents Day NIT in Yuma, AZ, going 2-1 against top regional competition\n• Multiple Prep Baseball Report showcase invites — selected for SoCal Underclass Games (invite only) in 2018 and SoCal Uncommitted Senior Games in 2020",
     price_per_session: 95, rating: 4.7, skills: ['Infield Footwork', 'Glove-work', 'Transition Speed', 'Range'],
     reviews: 18, certifications: [], years_experience: 7, is_active: true,
     avatar_url: 'https://picsum.photos/seed/nickrocha/400/300',
