@@ -5,7 +5,8 @@ import { Send, Bot, User, Loader2, MessageSquare, X, ArrowRight } from 'lucide-r
 import { motion, AnimatePresence } from 'framer-motion';
 import { MOCK_COACHES } from '../pages/CoachesPage';
 
-const groq = new Groq({ apiKey: import.meta.env.VITE_GROQ_API_KEY, dangerouslyAllowBrowser: true });
+const apiKey = import.meta.env.VITE_GROQ_API_KEY;
+const groq = apiKey ? new Groq({ apiKey, dangerouslyAllowBrowser: true }) : null;
 
 const COACH_ROSTER = MOCK_COACHES.map(c =>
   `#${c.id} ${c.name} — ${c.specialty}${c.secondary_specialty ? '/' + c.secondary_specialty : ''}, $${c.price_per_session}/session, ${c.city}`
@@ -79,7 +80,7 @@ export default function SupportAIChat() {
   }, [messages, isOpen]);
 
   const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+    if (!groq || !input.trim() || isLoading) return;
 
     const userMessage = input.trim();
     setInput('');
@@ -111,6 +112,8 @@ export default function SupportAIChat() {
       setIsLoading(false);
     }
   };
+
+  if (!groq) return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-[100] flex flex-col items-end">

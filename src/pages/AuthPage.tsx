@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { auth, db } from '../firebase';
 import { signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
@@ -9,8 +9,10 @@ import { SPRING } from '../tokens';
 import { MeshCard, BaseballField, FloatingSpheres, Eyebrow } from '../components/visuals';
 
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
-  const [role, setRole] = useState<'player' | 'coach'>('player');
+  const [params] = useSearchParams();
+  const joiningAsCoach = params.get('role') === 'coach';
+  const [isLogin, setIsLogin] = useState(!joiningAsCoach);
+  const [role, setRole] = useState<'player' | 'coach'>(joiningAsCoach ? 'coach' : 'player');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -148,10 +150,6 @@ export default function AuthPage() {
                   { size: 110, color: 'rgba(173,197,215,0.6)', top: '8%', right: '8%', drift: 18 },
                   { size: 90, color: 'rgba(219,167,132,0.55)', bottom: '20%', left: '6%', delay: 1, drift: 16 },
                 ]} />
-                <div className="absolute inset-0 flex items-center justify-center opacity-90 pointer-events-none">
-                  <BaseballField variant="hero" className="w-[78%] max-w-[420px]" />
-                </div>
-
                 <div className="relative z-10">
                   <Eyebrow>CoachGo · San Diego</Eyebrow>
                   <h2 className="display-lg mt-5 mb-4">Train with<br />specialists</h2>
@@ -160,9 +158,13 @@ export default function AuthPage() {
                   </p>
                 </div>
 
+                <div className="relative my-4 h-[275px] flex items-center justify-center opacity-90 pointer-events-none">
+                  <BaseballField variant="hero" className="max-w-[420px]" />
+                </div>
+
                 <div className="relative z-10 grid grid-cols-3 gap-4 pt-8" style={{ borderTop: '1px solid var(--line)' }}>
                   {[
-                    { value: '8+', label: 'Coaches' },
+                    { value: '6', label: 'Coaches' },
                     { value: '4',  label: 'Disciplines' },
                     { value: '4.9★', label: 'Avg rating' },
                   ].map((s, i) => (

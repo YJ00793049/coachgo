@@ -15,6 +15,8 @@ import { auth, db } from '../firebase';
 import { collection, query, where, onSnapshot, addDoc, deleteDoc, doc, serverTimestamp, getDoc, orderBy } from 'firebase/firestore';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { MOCK_COACHES } from './CoachesPage';
+import PhotoSlot from '../components/PhotoSlot';
+import { ACTION_PHOTOS } from '../utils/actionPhotos';
 import { CoachProfile } from '../types';
 
 interface Review {
@@ -61,8 +63,8 @@ export default function CoachProfilePage() {
             years_experience: d.years_experience || base?.years_experience || 0,
             price_per_session: d.price_per_session || base?.price_per_session || 0,
             session_offerings: d.session_offerings || base?.session_offerings,
-            rating: base?.rating || d.rating || 0,
-            reviews: base?.reviews || d.reviews || 0,
+            rating: d.rating || 0,
+            reviews: d.reviews || 0,
             is_active: d.is_active ?? base?.is_active ?? true,
             name: base?.name || d.name || 'Coach',
             // Firestore photo_url overrides hardcoded avatar_url
@@ -73,7 +75,7 @@ export default function CoachProfilePage() {
             state: base?.state || d.state,
             zip_code: base?.zip_code || d.zip_code,
             skills: base?.skills || d.skills || [],
-            affiliations: base?.affiliations || d.affiliations || [],
+            affiliations: d.affiliations || [],
             video_url: d.video_url || base?.video_url,
             location_modes: d.location_modes,
             academy_name: d.academy_name || base?.academy_name,
@@ -211,16 +213,14 @@ export default function CoachProfilePage() {
     : `https://www.google.com/maps/search/?api=1&query=${addressQuery}`;
 
   const offerings = offeringLabels(coach.session_offerings);
-  const displayRating = avgRating ?? coach.rating;
-  const displayReviewCount = reviews.length > 0 ? reviews.length : (coach.reviews ?? 0);
+  const displayRating = avgRating;
+  const displayReviewCount = reviews.length;
 
   return (
     <CoachProfileInner
       coach={coach}
       isFavorite={isFavorite}
       toggleFavorite={toggleFavorite}
-      reviews={reviews}
-      avgRating={avgRating}
       displayRating={displayRating}
       displayReviewCount={displayReviewCount}
       offerings={offerings}
@@ -232,10 +232,11 @@ export default function CoachProfilePage() {
   );
 }
 
-function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRating, displayRating, displayReviewCount, offerings, mapsUrl, user, navigate, connectionAccepted }: any) {
+function CoachProfileInner({ coach, isFavorite, toggleFavorite, displayRating, displayReviewCount, offerings, mapsUrl, user, navigate, connectionAccepted }: any) {
   const prefersReduced = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
   const [showConnect, setShowConnect] = useState(false);
+  const actionPhoto = ACTION_PHOTOS[coach.user_id];
 
   const sectionVariants = {
     hidden: { opacity: 0, y: prefersReduced ? 0 : 24 },
@@ -293,9 +294,7 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                   <img src={coach.avatar_url} alt={coach.name} className="w-full h-full object-cover"
                     style={{ objectPosition: coach.avatar_position || 'center' }} referrerPolicy="no-referrer" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center font-display text-6xl" style={{ color: 'var(--ink-faint)' }}>
-                    {coach.name?.charAt(0)}
-                  </div>
+                  <PhotoSlot label={`Portrait · ${coach.name || 'Coach'}`} crop="Square crop" className="photo-slot--portrait !h-full" />
                 )}
               </motion.div>
 
@@ -308,10 +307,10 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                 <div className="flex flex-wrap justify-center md:justify-start items-center gap-2.5 mb-4">
                   <span className="eyebrow capitalize">{coach.specialty}</span>
                   {coach.secondary_specialty && <span className="eyebrow capitalize">{coach.secondary_specialty}</span>}
-                  <div className="flex items-center gap-1 px-3 py-1 rounded-full" style={{ background: 'var(--card-cream)', border: '1px solid var(--line)' }}>
+                  {displayReviewCount > 0 && <div className="flex items-center gap-1 px-3 py-1 rounded-full" style={{ background: 'var(--card-cream)', border: '1px solid var(--line)' }}>
                     <Star size={13} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />
                     <span className="text-xs" style={{ color: 'var(--ink)' }}>{displayRating} ({displayReviewCount} reviews)</span>
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="flex items-center justify-center md:justify-start gap-4 mb-3">
@@ -390,7 +389,7 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
               <motion.section variants={sectionVariants} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
                 <h2 className="display-md mb-6">About the coach</h2>
                 <p className="leading-relaxed text-lg whitespace-pre-line mb-8" style={{ color: 'var(--ink-soft)' }}>
-                  {coach.bio}
+                  {coach.bio || 'Contact this coach to learn more about their training approach.'}
                 </p>
 
                 {coach.affiliations && coach.affiliations.length > 0 && (
@@ -479,6 +478,13 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                 </motion.section>
               )}
 
+              {!coach.gallery_urls?.length && !coach.video_url && (
+                <section style={{ borderTop: '1px solid var(--line)', paddingTop: '3.5rem' }}>
+                  <h2 className="display-md mb-6">At practice</h2>
+                  <PhotoSlot label={`Action photo · ${coach.name || 'Coach'} at practice`} className="max-w-lg" src={actionPhoto?.src} alt={actionPhoto?.alt} objectPosition={actionPhoto?.position} />
+                </section>
+              )}
+
               {coach.street_address && (
                 <motion.section
                   variants={sectionVariants} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}
@@ -557,72 +563,6 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                 </p>
               </motion.section>
 
-              {/* Reviews */}
-              <motion.section
-                variants={sectionVariants} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}
-                style={{ borderTop: '1px solid var(--line)', paddingTop: '3.5rem' }}
-              >
-                <div className="flex items-center justify-between mb-8">
-                  <h2 className="display-md">Reviews</h2>
-                  {reviews.length > 0 && (
-                    <div className="flex items-center gap-2 px-4 py-2 rounded-full" style={{ background: 'var(--card-cream)', border: '1px solid var(--line)' }}>
-                      <Star size={15} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />
-                      <span style={{ color: 'var(--ink)' }}>{avgRating}</span>
-                      <span className="text-sm" style={{ color: 'var(--ink-soft)' }}>({reviews.length} reviews)</span>
-                    </div>
-                  )}
-                </div>
-
-                {reviews.length === 0 ? (
-                  <div className="p-12 rounded-3xl text-center" style={{ border: '1px dashed var(--line-strong)', background: 'var(--card-cream)' }}>
-                    <Star size={30} className="mx-auto mb-4" style={{ color: 'var(--ink-faint)' }} />
-                    <p className="font-display text-2xl mb-2" style={{ color: 'var(--ink)' }}>No reviews yet</p>
-                    <p className="text-sm mb-6" style={{ color: 'var(--ink-soft)' }}>Connect with {coach.name} and start training to leave the first review.</p>
-                    <button onClick={() => setShowConnect(true)} className="btn-primary py-2 px-6 text-sm"><Link2 size={15} /> Connect</button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {reviews.map((review: any, i: number) => (
-                      <motion.div
-                        key={review.id}
-                        initial={{ opacity: 0, y: 16 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.05, ...SPRING }}
-                        className="cg-card p-6"
-                      >
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm shrink-0"
-                              style={{ background: 'var(--paper-warm)', color: 'var(--ink)' }}>
-                              {review.player_name?.charAt(0) || '?'}
-                            </div>
-                            <div>
-                              <p className="text-sm" style={{ color: 'var(--ink)' }}>{review.player_name || 'Player'}</p>
-                              <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--ink-faint)' }}>
-                                {review.created_at?.toDate?.()?.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) || ''}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex gap-0.5">
-                            {[1,2,3,4,5].map(star => (
-                              <motion.span key={star} className="inline-flex"
-                                initial={prefersReduced ? {} : { scale: 0, opacity: 0 }}
-                                whileInView={{ scale: 1, opacity: 1 }}
-                                viewport={{ once: true }}
-                                transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 16, delay: star * 0.06 }}>
-                                <Star size={14} fill={star <= review.rating ? 'var(--c-reschedule)' : 'transparent'}
-                                  style={{ color: star <= review.rating ? 'var(--c-reschedule)' : 'var(--line-strong)' }} />
-                              </motion.span>
-                            ))}
-                          </div>
-                        </div>
-                        <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-soft)' }}>{review.comment}</p>
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
-              </motion.section>
             </div>
 
             {/* Right — Connect Sidebar */}

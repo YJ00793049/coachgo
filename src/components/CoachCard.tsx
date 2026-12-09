@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { SPRING, specialtyColor } from '../tokens';
 import { offeringLabels } from '../utils/offerings';
 import ConnectModal from './ConnectModal';
+import PhotoSlot from './PhotoSlot';
 
 interface CoachCardProps {
   coach: CoachProfile;
@@ -43,9 +44,7 @@ export default function CoachCard({ coach }: CoachCardProps) {
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center font-display text-7xl" style={{ color: 'var(--ink-faint)' }}>
-            {coach.name?.charAt(0)}
-          </div>
+          <PhotoSlot label={`Portrait · ${coach.name || 'Coach'}`} crop="4:3 landscape" className="!h-full" />
         )}
 
         {/* Specialty pills */}
@@ -64,10 +63,10 @@ export default function CoachCard({ coach }: CoachCardProps) {
         </div>
 
         {/* Rating */}
-        <div className="absolute top-3 right-3 z-[1] flex items-center gap-1 px-2 py-1 rounded-full" style={{ background: 'rgba(251,250,246,0.92)' }}>
+        {coach.rating > 0 && (coach.reviews ?? 0) > 0 && <div className="absolute bottom-3 right-3 z-[1] flex items-center gap-1 px-2 py-1 rounded-full" style={{ background: 'rgba(251,250,246,0.92)' }}>
           <Star size={11} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />
           <span className="text-xs font-medium" style={{ color: 'var(--ink)' }}>{coach.rating.toFixed(1)}</span>
-        </div>
+        </div>}
 
         {/* Warm gradient overlay — fades in on hover */}
         <div
@@ -86,12 +85,15 @@ export default function CoachCard({ coach }: CoachCardProps) {
             <span className="text-xs" style={{ color: 'var(--ink-faint)' }}>{coach.city}, {coach.state}</span>
           </div>
         )}
-        <p
+        {coach.bio && <p
           className="text-sm leading-relaxed mb-4 whitespace-pre-line flex-1"
           style={{ color: 'var(--ink-soft)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
         >
           {coach.bio}
-        </p>
+        </p>}
+        {coach.gallery_urls?.[0] && (
+          <img src={coach.gallery_urls[0]} alt={`Training photo from ${coach.name || 'this coach'}`} loading="lazy" referrerPolicy="no-referrer" className="mb-4 h-24 w-full rounded-2xl object-cover" />
+        )}
 
         {/* Session offerings (informational) */}
         <div className="flex flex-wrap gap-1.5 mb-4">

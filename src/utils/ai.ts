@@ -1,7 +1,8 @@
 import Groq from 'groq-sdk';
 import type { CoachProfile } from '../types';
 
-const groq = new Groq({ apiKey: import.meta.env.VITE_GROQ_API_KEY, dangerouslyAllowBrowser: true });
+const apiKey = import.meta.env.VITE_GROQ_API_KEY;
+const groq = apiKey ? new Groq({ apiKey, dangerouslyAllowBrowser: true }) : null;
 
 export interface CoachMatch { id: string; reason: string; }
 
@@ -16,7 +17,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function localReason(c: CoachProfile): string {
   const skills = (c.skills || []).slice(0, 2).join(' & ');
-  return `${cap(c.specialty)} specialist${skills ? ` — ${skills}` : ''} · ${c.rating?.toFixed(1)}★`;
+  return `${cap(c.specialty)} specialist${skills ? ` — ${skills}` : ''}`;
 }
 
 function localMatch(query: string, coaches: CoachProfile[], limit: number): CoachMatch[] {
@@ -36,11 +37,10 @@ function localMatch(query: string, coaches: CoachProfile[], limit: number): Coac
     score += (c.rating || 0) * 0.2;
     return { c, score };
   });
-  const anyMatch = scored.some(s => s.score >= 4);
   return scored
     .sort((a, b) => b.score - a.score || (b.c.rating || 0) - (a.c.rating || 0))
     .slice(0, limit)
-    .map(({ c }) => ({ id: c.id, reason: anyMatch ? localReason(c) : `Top-rated ${c.specialty} coach · ${c.rating?.toFixed(1)}★` }));
+    .map(({ c }) => ({ id: c.id, reason: localReason(c) }));
 }
 
 export async function matchCoaches(
@@ -49,6 +49,7 @@ export async function matchCoaches(
   limit = 3,
 ): Promise<CoachMatch[]> {
   if (!coaches.length) return [];
+  if (!groq) return localMatch(query, coaches, limit);
 
   try {
     const catalog = coaches.map(c => ({

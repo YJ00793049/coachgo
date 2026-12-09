@@ -86,7 +86,7 @@ const FAQ_DATA = [
       },
       {
         question: "How do I know a coach is the right fit?",
-        answer: "Every profile includes an intro video, verified credentials, real reviews, and a clear specialty — and you can connect with as many specialists as you like to find your best match."
+        answer: "Each profile shows the coach’s specialty. Look for an introduction video, credentials, and reviews where available, then connect with coaches who fit your goals."
       }
     ]
   },

@@ -2,12 +2,12 @@ import React, { useState } from 'react';
 import { motion, useReducedMotion, AnimatePresence, useMotionValue, useSpring, useTransform, useScroll } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, ArrowUpRight, Plus, Star, Search, CalendarCheck,
-  PlayCircle, Check, X, ShieldCheck, Clock, Wallet,
+  ArrowRight, ArrowUpRight, ArrowDownRight, Plus, Search, CalendarCheck,
+  Check, X, ShieldCheck, Clock, Wallet,
 } from 'lucide-react';
 import CoachCard from '../components/CoachCard';
 import PageTransition from '../components/PageTransition';
-import AnimatedCounter from '../components/AnimatedCounter';
+import ImpactSection from '../components/ImpactSection';
 import { SPRING, EASE_OUT } from '../tokens';
 import { useI18n } from '../i18n';
 import {
@@ -40,53 +40,7 @@ function Reveal({
 }
 
 /* ─── Data ──────────────────────────────────────────────────────── */
-const STRIP_COACHES = [
-  { name: 'Shim Jeong-soo', specialty: 'Hitting',  img: '/shim_new.png' },
-  { name: 'Kris Benson',    specialty: 'Pitching', img: '/krisbenson.webp' },
-  { name: 'Casey Henderson',specialty: 'Fielding', img: '/caseyhenderson.webp' },
-  { name: 'Brandon Decker', specialty: 'Hitting',  img: '/brandondecker.webp' },
-  { name: 'Brett Balkan',   specialty: 'Hitting',  img: '/brettbalkan.jpg' },
-  { name: 'Chris Hyndman',  specialty: 'Pitching', img: 'https://picsum.photos/seed/hyndman/200/200' },
-  { name: 'Nick Rocha',     specialty: 'Fielding', img: 'https://picsum.photos/seed/nickrocha/200/200' },
-  { name: 'Bobby Congalton',specialty: 'Strength', img: '/bobbycongalton.jpg' },
-];
-
-const AFFILIATIONS = [
-  { src: 'https://www.mlbstatic.com/team-logos/134.svg', alt: 'Pittsburgh Pirates' },
-  { src: 'https://www.mlbstatic.com/team-logos/137.svg', alt: 'San Francisco Giants' },
-  { src: 'https://www.mlbstatic.com/team-logos/145.svg', alt: 'Chicago White Sox' },
-  { src: '/sdsu.png', alt: 'SDSU' },
-  { src: '/csun.png', alt: 'CSUN' },
-  { src: '/chico.png', alt: 'Chico State' },
-  { src: '/unicorns.png', alt: 'Hyundai Unicorns' },
-];
-
-const FEATURED_COACHES = [
-  {
-    id: '1', user_id: 'u1', name: 'Shim Jeong-soo', specialty: 'hitting' as const,
-    bio: "5x Korean Series Champion. 53 HR & 142 RBI in 2003. 3x KBO Golden Glove. 328 career home runs — 6th all-time in KBO.",
-    price_per_session: 120, rating: 4.9, certifications: [], years_experience: 15,
-    is_active: true, avatar_url: '/shim_new.png',
-    avatar_position: 'top', street_address: 'Spring Canyon Neighborhood Park', city: 'San Diego', state: 'CA', zip_code: '92131',
-    affiliations: [{ name: 'KBO Hyundai Unicorns', logoUrl: '/unicorns.png' }],
-  },
-  {
-    id: '2', user_id: 'u2', name: 'Kris Benson', specialty: 'pitching' as const,
-    bio: "#1 overall pick in the 1996 MLB Draft. Dick Howser Trophy winner. 1996 Olympics bronze medalist. 13 professional MLB seasons.",
-    price_per_session: 150, rating: 5.0, certifications: [], years_experience: 12,
-    is_active: true, avatar_url: '/krisbenson.webp',
-    avatar_position: 'top', street_address: '16601 Nighthawk Ln', city: 'San Diego', state: 'CA', zip_code: '92127',
-    affiliations: [{ name: 'Pittsburgh Pirates', logoUrl: 'https://www.mlbstatic.com/team-logos/134.svg' }],
-  },
-  {
-    id: '9', user_id: 'u9', name: 'Robert Congalton', specialty: 'strength' as const,
-    bio: "Co-owner of 1RM Performance. Former D1 Javelin Thrower. 445 lb bench, 545 lb deadlift. DNS-Integrated Coaching System.",
-    price_per_session: 80, rating: 4.9, certifications: [], years_experience: 10,
-    is_active: true, avatar_url: '/bobbycongalton.jpg',
-    street_address: '4040 Sorrento Valley Blvd', city: 'San Diego', state: 'CA', zip_code: '92121',
-    affiliations: [{ name: 'SDSU', logoUrl: '/sdsu.png' }],
-  },
-];
+const FEATURED_COACHES = MOCK_COACHES.filter(coach => ['1', '2', '9'].includes(coach.id));
 
 const DISCIPLINES = [
   { name: 'Hitting', slug: 'hitting' },
@@ -117,40 +71,6 @@ const FAQS = [
     a: 'No problem — you can connect with as many specialists as you like and find the one who fits your goals and schedule best.',
   },
 ];
-
-/* ─── Coach strip (real faces) ──────────────────────────────────── */
-function CoachStrip() {
-  const tripled = [...STRIP_COACHES, ...STRIP_COACHES, ...STRIP_COACHES];
-  const Row = ({ dir }: { dir: 'left' | 'right' }) => (
-    <div className="overflow-hidden" style={{ width: '100%' }}>
-      <div
-        className={dir === 'left' ? 'marquee-left' : 'marquee-right'}
-        style={{ display: 'flex', gap: '1.5rem', width: 'max-content', willChange: 'transform' }}
-      >
-        {tripled.map((c, i) => (
-          <div key={`${dir}-${i}`} className="group relative shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-full"
-            style={{ background: 'var(--card-cream)', border: '1px solid var(--line)' }}>
-            <div className="w-9 h-9 rounded-full overflow-hidden shrink-0">
-              <img src={c.img} alt={c.name} className="w-full h-full object-cover object-top" loading="lazy" width={36} height={36} referrerPolicy="no-referrer" />
-            </div>
-            <div className="pr-1">
-              <p className="text-sm leading-none whitespace-nowrap" style={{ color: 'var(--ink)' }}>{c.name}</p>
-              <span className="text-[11px] tracking-wide" style={{ color: 'var(--ink-faint)' }}>{c.specialty}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-  return (
-    <section className="coach-strip py-10" style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}>
-      <div className="space-y-4">
-        <Row dir="left" />
-        <Row dir="right" />
-      </div>
-    </section>
-  );
-}
 
 /* ─── Expandable feature point ──────────────────────────────────── */
 function FeaturePoint({ title, detail }: { title: string; detail: string; key?: string | number }) {
@@ -231,8 +151,8 @@ function ConnectMock() {
   return (
     <MeshCard className="p-6 md:p-8 aspect-[4/3] flex items-center justify-center">
       <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: 'rgba(251,250,246,0.92)', border: '1px solid var(--line)', boxShadow: '0 18px 50px rgba(27,24,19,0.10)' }}>
-        <p className="text-xs uppercase tracking-wider mb-1" style={{ color: 'var(--ink-faint)' }}>Connect with Kris Benson</p>
-        <p className="text-sm mb-4" style={{ color: 'var(--ink-soft)' }}>How should Kris reach you?</p>
+        <p className="text-xs mb-1" style={{ color: 'var(--ink-faint)' }}>Example connection request</p>
+        <p className="text-sm mb-4" style={{ color: 'var(--ink-soft)' }}>How should the coach reach you?</p>
         <div className="space-y-2.5 mb-4">
           {['Phone — (555) 123-4567', 'Email — you@email.com'].map((o) => (
             <div key={o} className="flex items-center rounded-xl px-4 py-3 text-sm"
@@ -254,42 +174,14 @@ function ProfileMock() {
     <MeshCard className="p-6 md:p-8 aspect-[4/3] flex items-center justify-center">
       <div className="w-full max-w-xs rounded-2xl overflow-hidden" style={{ background: 'rgba(251,250,246,0.95)', border: '1px solid var(--line)', boxShadow: '0 18px 50px rgba(27,24,19,0.10)' }}>
         <div className="relative aspect-[4/3]">
-          <img src="/krisbenson.webp" alt="Coach intro video" className="w-full h-full object-cover object-top" loading="lazy" />
-          <div className="absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(27,24,19,0.18)' }}>
-            <span className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: 'rgba(251,250,246,0.92)' }}>
-              <PlayCircle size={26} style={{ color: 'var(--ink)' }} />
-            </span>
-          </div>
+          <img src="/krisbenson.webp" alt="Kris Benson" className="w-full h-full object-cover object-top" loading="lazy" />
           <span className="absolute top-3 left-3 text-[11px] px-2.5 py-1 rounded-full" style={{ background: 'rgba(251,250,246,0.92)', color: 'var(--ink)' }}>Pitching</span>
         </div>
         <div className="p-4">
           <p className="font-display text-2xl leading-none mb-1" style={{ color: 'var(--ink)' }}>Kris Benson</p>
-          <div className="flex items-center gap-1 mb-3">
-            <Star size={12} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />
-            <span className="text-xs" style={{ color: 'var(--ink-soft)' }}>5.0 · 28 reviews</span>
-          </div>
-          <div className="text-xs" style={{ color: 'var(--ink-faint)' }}>Intro video · Credentials · Reviews</div>
+          <div className="text-xs" style={{ color: 'var(--ink-faint)' }}>Credentials · Reviews</div>
         </div>
       </div>
-    </MeshCard>
-  );
-}
-
-function ReviewsMock() {
-  return (
-    <MeshCard className="p-6 md:p-8 aspect-[4/3] flex flex-col items-center justify-center gap-3">
-      {[
-        { n: 'Jake R.', t: 'Connected with a hitting coach and saw real exit-velo gains in two weeks.' },
-        { n: 'Mike D.', t: 'Found a pitching specialist who actually understands mechanics.' },
-      ].map((r) => (
-        <div key={r.n} className="w-full max-w-sm rounded-2xl p-4" style={{ background: 'rgba(251,250,246,0.94)', border: '1px solid var(--line)', boxShadow: '0 12px 36px rgba(27,24,19,0.08)' }}>
-          <div className="flex items-center gap-1 mb-2">
-            {[0,1,2,3,4].map((s) => <Star key={s} size={13} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />)}
-          </div>
-          <p className="text-sm leading-relaxed mb-2" style={{ color: 'var(--ink)' }}>“{r.t}”</p>
-          <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>{r.n}</p>
-        </div>
-      ))}
     </MeshCard>
   );
 }
@@ -298,7 +190,7 @@ function MessagingMock() {
   return (
     <MeshCard className="p-6 md:p-8 aspect-[4/3] flex items-center justify-center">
       <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: 'rgba(251,250,246,0.95)', border: '1px solid var(--line)', boxShadow: '0 18px 50px rgba(27,24,19,0.10)' }}>
-        <p className="text-[11px] uppercase tracking-wider mb-4" style={{ color: 'var(--ink-faint)' }}>New connection request</p>
+        <p className="text-[11px] uppercase tracking-wider mb-4" style={{ color: 'var(--ink-faint)' }}>Example message request</p>
         <div className="flex items-start gap-3 mb-3">
           <span className="w-11 h-11 rounded-full flex items-center justify-center font-display text-lg shrink-0" style={{ background: 'var(--paper-warm)', color: 'var(--ink)' }}>
             JM
@@ -447,40 +339,22 @@ export default function LandingPage() {
                   transition={{ duration: 0.7, delay: 0.32, ease: EASE_OUT }}
                 >
                   <Link to="/coaches" className="btn-primary"><Search size={17} /> {t('hero.browse')}</Link>
-                  <Link to="/auth" className="btn-secondary">{t('hero.join')}</Link>
+                  <Link to="/auth?role=coach" className="btn-secondary">{t('hero.join')}</Link>
                 </motion.div>
 
-                {/* Affiliation strip */}
-                <motion.div
-                  className="mt-12"
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.5 }}
-                >
-                  <p className="text-[11px] uppercase tracking-[0.14em] mb-4" style={{ color: 'var(--ink-faint)' }}>{t('hero.affiliated')}</p>
-                  <motion.div
-                    className="flex flex-wrap items-center gap-6"
-                    variants={{ visible: { transition: { staggerChildren: 0.08, delayChildren: 0.6 } } }}
-                    initial="hidden"
-                    animate="visible"
-                  >
-                    {AFFILIATIONS.map((a) => (
-                      <motion.img
-                        key={a.alt} src={a.src} alt={a.alt} className="h-7 w-auto object-contain"
-                        loading="lazy" referrerPolicy="no-referrer"
-                        variants={{ hidden: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0, transition: { ...SPRING } } }}
-                      />
-                    ))}
-                  </motion.div>
-                </motion.div>
               </div>
 
               {/* Visual */}
-              <HeroVisual />
+              <div className="grid gap-5">
+                <a href="#our-impact" className="impact-link">
+                  <span>{t('hero.impact')}</span>
+                  <span className="impact-link__icon" aria-hidden="true"><ArrowDownRight size={28} /></span>
+                </a>
+                <HeroVisual />
+              </div>
             </div>
           </div>
         </section>
-
-        {/* ── COACH STRIP ── */}
-        <CoachStrip />
 
         {/* ── THE PLATFORM ── */}
         <section className="py-20 md:py-28 relative">
@@ -521,35 +395,22 @@ export default function LandingPage() {
           reverse
           eyebrow="Coaches"
           title={<>Meet your coach<br />before you connect</>}
-          intro="Every coach has an intro video, verified credentials, and real reviews — so you know exactly who you’re training with."
+          intro="Explore coach credentials and player feedback before you connect."
           points={[
-            { title: 'Watch an intro video', detail: 'Hear directly from each coach about how they teach before you commit.' },
-            { title: 'See verified credentials', detail: 'MLB veterans, D1 college players, and league MVPs — vetted specialists only.' },
-            { title: 'Read real reviews', detail: 'Honest feedback from players who actually trained with them.' },
+            { title: 'Learn about their experience', detail: 'Read the coach’s bio and credentials when they are listed.' },
+            { title: 'Read player reviews', detail: 'See what players say about their training.' },
           ]}
           visual={<ProfileMock />}
-        />
-
-        <FeatureSection
-          eyebrow="Reviews"
-          title={<>Train with<br />proven coaches</>}
-          intro="Ratings and reviews come from verified, completed sessions only — and every coach’s average updates the moment a new review lands."
-          points={[
-            { title: 'Real player reviews', detail: 'Honest feedback from players who actually trained with each coach.' },
-            { title: 'Live coach ratings', detail: 'Each coach’s star rating reflects their track record with real players.' },
-            { title: 'Connect with confidence', detail: 'Reach out to as many specialists as you like to find your best fit.' },
-          ]}
-          visual={<ReviewsMock />}
         />
 
         <FeatureSection
           reverse
           eyebrow="Messaging & support"
           title={<>Questions?<br />Just ask</>}
-          intro="Once a coach accepts your request, message them directly — and lean on AI support any time of day."
+          intro="Once a coach accepts your request, message them directly to talk through the details."
           points={[
             { title: 'Message connected coaches', detail: 'When a coach accepts, in-app messaging opens to sort out the details.' },
-            { title: 'AI support, 24/7', detail: 'Get instant answers about connecting and how the platform works.' },
+            { title: 'Get help', detail: 'Visit the Help Center for answers about connecting and how CoachGo works.' },
             { title: 'Plans set directly', detail: 'Scheduling and payment are arranged between you and your coach.' },
           ]}
           visual={<MessagingMock />}
@@ -604,52 +465,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ── STATS / SOCIAL PROOF ── */}
-        <section className="py-20 md:py-28">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid md:grid-cols-2 gap-12 lg:gap-20 items-center">
-              <Reveal>
-                <div className="grid grid-cols-3 gap-6">
-                  {[
-                    { v: 8, suffix: '', label: 'Elite coaches' },
-                    { v: 4, suffix: '', label: 'Specialties' },
-                    { v: 100, suffix: '%', label: 'Vetted' },
-                  ].map((s) => (
-                    <div key={s.label}>
-                      <p className="stat-number text-5xl md:text-7xl"><AnimatedCounter to={s.v} suffix={s.suffix} /></p>
-                      <p className="text-sm mt-2" style={{ color: 'var(--ink-soft)' }}>{s.label}</p>
-                    </div>
-                  ))}
-                </div>
-              </Reveal>
-              <Reveal delay={0.1}>
-                <figure className="cg-card p-8 md:p-10">
-                  <div className="flex items-center gap-1 mb-4">
-                    {[0,1,2,3,4].map((s) => <Star key={s} size={16} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />)}
-                  </div>
-                  <blockquote className="font-display text-2xl md:text-3xl leading-snug mb-6" style={{ color: 'var(--ink)' }}>
-                    “Finding a pitching specialist who actually understands mechanics was a game-changer for my son.”
-                  </blockquote>
-                  <figcaption className="flex items-center gap-3">
-                    <img src="/krisbenson.webp" alt="" className="w-10 h-10 rounded-full object-cover object-top" loading="lazy" />
-                    <div>
-                      <p className="text-sm" style={{ color: 'var(--ink)' }}>Mike D.</p>
-                      <p className="text-xs" style={{ color: 'var(--ink-faint)' }}>Parent of 16U player</p>
-                    </div>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            </div>
-          </div>
-        </section>
-
         {/* ── THREE-CARD ROW ── */}
         <section className="pb-8 md:pb-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid md:grid-cols-3 gap-5">
               {[
                 { Icon: Clock, t: 'Connect in seconds', d: 'Find a coach, tap Connect, share your contact info.', tint: 'rgba(173,197,215,0.5)' },
-                { Icon: ShieldCheck, t: 'Vetted coaches', d: 'Hand-picked specialists with verified credentials.', tint: 'rgba(185,203,166,0.5)' },
+                { Icon: ShieldCheck, t: 'Baseball specialists', d: 'Find coaches by hitting, pitching, fielding, or strength.', tint: 'rgba(185,203,166,0.5)' },
                 { Icon: Wallet, t: 'Plans direct with coach', d: 'Scheduling and payment are arranged with your coach.', tint: 'rgba(219,167,132,0.5)' },
               ].map((c, i) => (
                 <Reveal key={c.t} delay={i * 0.08}>
@@ -673,9 +495,9 @@ export default function LandingPage() {
               <div className="flex flex-col md:flex-row justify-between md:items-end gap-6 mb-12">
                 <div>
                   <Eyebrow>Featured</Eyebrow>
-                  <h2 className="display-lg mt-5">Elite coaches</h2>
+                  <h2 className="display-lg mt-5">Featured coaches</h2>
                 </div>
-                <Link to="/coaches" className="btn-secondary self-start md:self-auto">View all 8 coaches <ArrowRight size={16} /></Link>
+                <Link to="/coaches" className="btn-secondary self-start md:self-auto">View all coaches <ArrowRight size={16} /></Link>
               </div>
             </Reveal>
             <div className="grid md:grid-cols-3 gap-6">
@@ -697,6 +519,8 @@ export default function LandingPage() {
             </Reveal>
           </div>
         </section>
+
+        <ImpactSection />
 
         {/* ── FAQ ── */}
         <section className="py-20 md:py-28" style={{ background: 'var(--paper-warm)' }}>

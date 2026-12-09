@@ -1,4 +1,5 @@
 import express from "express";
+import { createServer } from "node:http";
 import { createServer as createViteServer } from "vite";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,7 +12,8 @@ if (!RESEND_API_KEY) console.warn('WARNING: RESEND_API_KEY not set — emails wi
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const httpServer = createServer(app);
+  const PORT = Number(process.env.PORT || 3000);
 
   app.use(express.json());
 
@@ -102,7 +104,10 @@ async function startServer() {
   // ── Vite middleware ──
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+      },
       appType: "spa",
     });
     app.use(vite.middlewares);
@@ -114,7 +119,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
 }

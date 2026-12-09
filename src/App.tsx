@@ -25,6 +25,7 @@ const CoachesPage        = lazy(() => import('./pages/CoachesPage'));
 const CoachProfilePage   = lazy(() => import('./pages/CoachProfilePage'));
 const DashboardPage      = lazy(() => import('./pages/DashboardPage'));
 const AboutPage          = lazy(() => import('./pages/AboutPage'));
+const OutreachPage       = lazy(() => import('./pages/OutreachPage'));
 const SupportPage        = lazy(() => import('./pages/SupportPage'));
 const HelpCenterPage     = lazy(() => import('./pages/HelpCenterPage'));
 const ContactPage        = lazy(() => import('./pages/ContactPage'));
@@ -67,6 +68,7 @@ function AnimatedRoutes() {
             <Route path="/coaches" element={<CoachesPage />} />
             <Route path="/coaches/:id" element={<CoachProfilePage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/outreach" element={<OutreachPage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/help" element={<HelpCenterPage />} />
             <Route path="/contact" element={<ContactPage />} />

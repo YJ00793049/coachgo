@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useI18n, LanguageSwitcher } from '../i18n';
 
 const InstagramIcon = () => (
@@ -18,6 +18,7 @@ const XIcon = () => (
 export default function Footer() {
   const currentYear = new Date().getFullYear();
   const { t } = useI18n();
+  const isHomepage = useLocation().pathname === '/';
 
   const columns = [
     {
@@ -25,6 +26,7 @@ export default function Footer() {
       links: [
         { label: 'Find a Coach', to: '/coaches' },
         { label: 'About Us', to: '/about' },
+        { label: 'Outreach', to: '/outreach' },
         { label: 'Join as a Coach', to: '/auth' },
         { label: 'Dashboard', to: '/dashboard' },
       ],
@@ -65,26 +67,28 @@ export default function Footer() {
             <p className="text-xs tracking-wide" style={{ color: 'var(--ink-faint)' }}>
               San Diego, California
             </p>
-            <div className="flex items-center gap-3 pt-1">
-              <a
-                href="https://instagram.com/coachgonline"
-                target="_blank" rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[rgba(27,24,19,0.05)]"
-                style={{ border: '1px solid var(--line-strong)', color: 'var(--ink-soft)' }}
-                aria-label="Instagram"
-              >
-                <InstagramIcon />
-              </a>
-              <a
-                href="https://x.com/coachgonline"
-                target="_blank" rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[rgba(27,24,19,0.05)]"
-                style={{ border: '1px solid var(--line-strong)', color: 'var(--ink-soft)' }}
-                aria-label="X / Twitter"
-              >
-                <XIcon />
-              </a>
-            </div>
+            {!isHomepage && (
+              <div className="flex items-center gap-3 pt-1">
+                <a
+                  href="https://instagram.com/coachgonline"
+                  target="_blank" rel="noopener noreferrer"
+                  className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[rgba(27,24,19,0.05)]"
+                  style={{ border: '1px solid var(--line-strong)', color: 'var(--ink-soft)' }}
+                  aria-label="Instagram"
+                >
+                  <InstagramIcon />
+                </a>
+                <a
+                  href="https://x.com/coachgonline"
+                  target="_blank" rel="noopener noreferrer"
+                  className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[rgba(27,24,19,0.05)]"
+                  style={{ border: '1px solid var(--line-strong)', color: 'var(--ink-soft)' }}
+                  aria-label="X / Twitter"
+                >
+                  <XIcon />
+                </a>
+              </div>
+            )}
           </div>
 
           {columns.map((col) => (
