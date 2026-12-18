@@ -16,8 +16,9 @@ import {
 import { enabledLocationModes, LOCATION_MODE_META } from '../utils/scheduling';
 import { offeringLabels } from '../utils/offerings';
 import { Baseball } from '../components/visuals';
+import { isHiddenCoach } from '../utils/hiddenCoaches';
 
-export const MOCK_COACHES: CoachProfile[] = [
+const coachRoster: CoachProfile[] = [
   {
     id: '1', user_id: 'Z6zXkui7gTdniYIUBQYpIKMcJfY2', name: 'Shim Jeong-soo', specialty: 'hitting',
     bio: "• 5x Korean Series Champion (1995, 2003, 2004, 2005, 2006) — including four consecutive titles from 2003–2006\n• 53 HR & 142 RBI in 2003 — his best season, hitting .335 and leading the Hyundai Unicorns to a championship\n• 3x KBO Golden Glove Award (2002, 2003, 2007) — recognized as one of the league's top outfielders\n• Led the KBO in home runs and RBI in 2007 — with 31 HR and 101 RBI in his age-32 season\n• 328 career home runs — ranking 6th all-time in KBO League history",
@@ -97,6 +98,8 @@ export const MOCK_COACHES: CoachProfile[] = [
     affiliations: [{ name: 'San Diego State University', logoUrl: '/sdsu.png' }]
   },
 ];
+
+export const MOCK_COACHES: CoachProfile[] = coachRoster.filter(coach => !isHiddenCoach(coach.user_id));
 
 const CITIES = ['All Locations', ...Array.from(new Set(MOCK_COACHES.map(c => c.city).filter(Boolean))) as string[]];
 const SPECIALTIES = ['all', 'hitting', 'pitching', 'fielding', 'strength'] as const;
@@ -182,6 +185,7 @@ export default function CoachesPage() {
         const overrides: Record<string, Partial<CoachProfile>> = {};
         const newCoaches: CoachProfile[] = [];
         snap.forEach(d => {
+          if (isHiddenCoach(d.id)) return;
           const data = d.data();
           const isMock = MOCK_COACHES.some(c => c.user_id === d.id);
           if (isMock) {
@@ -192,6 +196,7 @@ export default function CoachesPage() {
             if (data.price_per_session) override.price_per_session = data.price_per_session;
             if (data.name) override.name = data.name;
             if (data.academy_name) override.academy_name = data.academy_name;
+            if (Array.isArray(data.gallery_urls)) override.gallery_urls = data.gallery_urls;
             if (Array.isArray(data.session_offerings)) override.session_offerings = data.session_offerings;
             if (Object.keys(override).length > 0) overrides[d.id] = override;
           } else if (data.specialty && data.is_active !== false) {
@@ -206,11 +211,12 @@ export default function CoachesPage() {
               avatar_url: data.photo_url || undefined, city: data.city, state: data.state,
               street_address: data.street_address, affiliations: [],
               video_url: data.video_url, academy_name: data.academy_name,
+              gallery_urls: Array.isArray(data.gallery_urls) ? data.gallery_urls : undefined,
             });
           }
         });
         const updated = MOCK_COACHES.map(c => overrides[c.user_id] ? { ...c, ...overrides[c.user_id] } : c);
-        if (updated.length !== MOCK_COACHES.length || newCoaches.length > 0) setCoaches([...updated, ...newCoaches]);
+        setCoaches([...updated, ...newCoaches]);
         const allCities = ['All Locations', ...Array.from(new Set([
           ...MOCK_COACHES.map(c => c.city),
           ...newCoaches.map(c => c.city),
@@ -622,7 +628,7 @@ function CompareModal({ coaches, onClose, navigate }: {
   const rows: { label: string; render: (c: CoachProfile) => ReactNode }[] = [
     { label: 'Specialty', render: c => <span className="capitalize">{c.specialty}{c.secondary_specialty ? `, ${c.secondary_specialty}` : ''}</span> },
     { label: 'Price', render: c => <span className="font-display text-xl">${c.price_per_session}</span> },
-    { label: 'Rating', render: c => <span className="inline-flex items-center gap-1"><Star size={12} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />{c.rating?.toFixed(1)} ({c.reviews ?? 0})</span> },
+    { label: 'Rating', render: c => c.rating > 0 && (c.reviews ?? 0) > 0 ? <span className="inline-flex items-center gap-1"><Star size={12} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />{c.rating.toFixed(1)} ({c.reviews})</span> : 'No rating' },
     { label: 'Experience', render: c => <span>{c.years_experience ? `${c.years_experience}+ yrs` : '—'}</span> },
     { label: 'Location', render: c => <span>{c.city && c.state ? `${c.city}, ${c.state}` : '—'}</span> },
     { label: 'Offers', render: c => <span>{offeringLabels(c.session_offerings).join(' · ')}</span> },

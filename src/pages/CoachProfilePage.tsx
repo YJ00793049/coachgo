@@ -15,6 +15,9 @@ import { auth, db } from '../firebase';
 import { collection, query, where, onSnapshot, addDoc, deleteDoc, doc, serverTimestamp, getDoc, orderBy } from 'firebase/firestore';
 import { handleFirestoreError, OperationType } from '../utils/firestoreErrorHandler';
 import { MOCK_COACHES } from './CoachesPage';
+import { isHiddenCoach } from '../utils/hiddenCoaches';
+import PhotoSlot from '../components/PhotoSlot';
+import { ACTION_PHOTOS } from '../utils/actionPhotos';
 import { CoachProfile } from '../types';
 
 interface Review {
@@ -44,6 +47,11 @@ export default function CoachProfilePage() {
   useEffect(() => {
     if (!id) return;
     const fetchCoach = async () => {
+      if (isHiddenCoach(id) || isHiddenCoach(coachUid)) {
+        setCoach(null);
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       const base = MOCK_COACHES.find(c => c.id === id) || null;
       try {
@@ -236,6 +244,7 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
   const prefersReduced = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
   const [showConnect, setShowConnect] = useState(false);
+  const actionPhoto = ACTION_PHOTOS[coach.user_id];
 
   const sectionVariants = {
     hidden: { opacity: 0, y: prefersReduced ? 0 : 24 },
@@ -293,9 +302,7 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                   <img src={coach.avatar_url} alt={coach.name} className="w-full h-full object-cover"
                     style={{ objectPosition: coach.avatar_position || 'center' }} referrerPolicy="no-referrer" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center font-display text-6xl" style={{ color: 'var(--ink-faint)' }}>
-                    {coach.name?.charAt(0)}
-                  </div>
+                  <PhotoSlot label={`Portrait · ${coach.name || 'Coach'}`} crop="Square crop" className="photo-slot--portrait !h-full" />
                 )}
               </motion.div>
 
@@ -308,10 +315,10 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                 <div className="flex flex-wrap justify-center md:justify-start items-center gap-2.5 mb-4">
                   <span className="eyebrow capitalize">{coach.specialty}</span>
                   {coach.secondary_specialty && <span className="eyebrow capitalize">{coach.secondary_specialty}</span>}
-                  <div className="flex items-center gap-1 px-3 py-1 rounded-full" style={{ background: 'var(--card-cream)', border: '1px solid var(--line)' }}>
+                  {displayReviewCount > 0 && <div className="flex items-center gap-1 px-3 py-1 rounded-full" style={{ background: 'var(--card-cream)', border: '1px solid var(--line)' }}>
                     <Star size={13} fill="var(--c-reschedule)" style={{ color: 'var(--c-reschedule)' }} />
                     <span className="text-xs" style={{ color: 'var(--ink)' }}>{displayRating} ({displayReviewCount} reviews)</span>
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="flex items-center justify-center md:justify-start gap-4 mb-3">
@@ -390,7 +397,7 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
               <motion.section variants={sectionVariants} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }}>
                 <h2 className="display-md mb-6">About the coach</h2>
                 <p className="leading-relaxed text-lg whitespace-pre-line mb-8" style={{ color: 'var(--ink-soft)' }}>
-                  {coach.bio}
+                  {coach.bio || 'Contact this coach to learn more about their training approach.'}
                 </p>
 
                 {coach.affiliations && coach.affiliations.length > 0 && (
@@ -477,6 +484,13 @@ function CoachProfileInner({ coach, isFavorite, toggleFavorite, reviews, avgRati
                     ))}
                   </div>
                 </motion.section>
+              )}
+
+              {!coach.gallery_urls?.length && !coach.video_url && (
+                <section style={{ borderTop: '1px solid var(--line)', paddingTop: '3.5rem' }}>
+                  <h2 className="display-md mb-6">At practice</h2>
+                  <PhotoSlot label={`Action photo · ${coach.name || 'Coach'} at practice`} className="max-w-lg" src={actionPhoto?.src} alt={actionPhoto?.alt} objectPosition={actionPhoto?.position} />
+                </section>
               )}
 
               {coach.street_address && (
