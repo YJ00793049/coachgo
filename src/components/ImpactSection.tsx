@@ -5,7 +5,7 @@ import { MOCK_COACHES } from '../pages/CoachesPage';
 import OutreachPage from '../pages/OutreachPage';
 import { ACTION_PHOTOS } from '../utils/actionPhotos';
 
-const featured = ['1', '2', '9'].flatMap(id => MOCK_COACHES.filter(coach => coach.id === id));
+const featured = ['2', '9'].flatMap(id => MOCK_COACHES.filter(coach => coach.id === id));
 
 export default function ImpactSection() {
   return (
@@ -21,8 +21,8 @@ export default function ImpactSection() {
       <div className="field-wrap">
         <section className="field-section" aria-labelledby="at-practice">
           <h2 id="at-practice">At practice</h2>
-          <p className="field-copy mt-3 mb-6">Meet coaches across three training specialties.</p>
-          <div className="field-grid">
+          <p className="field-copy mt-3 mb-6">Meet coaches across two training specialties.</p>
+          <div className="field-grid field-grid--two">
             {featured.map((coach, index) => (
               <article key={coach.id}>
                 <PhotoSlot src={ACTION_PHOTOS[coach.user_id]?.src} alt={ACTION_PHOTOS[coach.user_id]?.alt} objectPosition={ACTION_PHOTOS[coach.user_id]?.position} number={String(index + 2).padStart(2, '0')} label={`Action photo · ${coach.name}`} tone={index === 1 ? 'clay' : 'oat'} />

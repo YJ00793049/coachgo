@@ -25,6 +25,7 @@
 .field-button--outline:hover { background: #d4b895; }
 .field-section { padding-top: clamp(3.75rem, 8vw, 7.5rem); }
 .field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.field-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.5vw, 2rem); }
 .field-impact { scroll-margin-top: 68px; }
 .impact-link {
   position: relative;
@@ -123,10 +124,28 @@
   border-radius: 18px;
 }
 .photo-slot--portrait { aspect-ratio: 1; }
+.about-team-photo { margin: 0; }
+.about-team-photo > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+  border: 4px solid #d4b895;
+  box-sizing: border-box;
+}
+.about-team-photo > figcaption { margin-top: .85rem; font-size: .95rem; line-height: 1.5; opacity: .85; }
+.about-closing {
+  display: grid;
+  grid-template-columns: .9fr 1.1fr;
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: start;
+  border-top: 1px solid #8a7c66;
+  padding-top: clamp(2rem, 5vw, 3.5rem);
+}
 @media (max-width: 760px) {
   .field-page { padding-top: 5.5rem; }
   .field-wrap { width: calc(100% - 2rem); }
-  .field-hero, .field-story, .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .field-hero, .field-story, .field-grid, .about-closing { grid-template-columns: minmax(0, 1fr); }
   .field-hero .photo-slot { aspect-ratio: 4 / 3; }
 }
 @media (prefers-reduced-motion: reduce) {
